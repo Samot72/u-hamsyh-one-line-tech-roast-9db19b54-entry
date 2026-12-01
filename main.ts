@@ -14,6 +14,7 @@ import { resolve } from "node:path";
 // hallucinating — a specific, recognizable LLM behavior — and the twist
 // snaps on the last two words, because the apology itself is another
 // hallucination. Short, one breath, clean final beat.
+// ENTRY is the sole judged text; keep it byte-for-byte stable.
 const ENTRY =
   "ChatGPT apologized for hallucinating, then hallucinated a better apology.";
 

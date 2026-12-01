@@ -31,3 +31,5 @@ node main.ts
 cat /output/entry.txt
 python3 -c "print(len(open('/output/entry.txt').read()))"  # 73
 ```
+
+To use a custom output directory instead of `/output`, run `MAKEFUN_OUTPUT_DIR=/tmp/out node main.ts`.
