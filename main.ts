@@ -1,74 +1,95 @@
-// "The Better Apology" — entry for
-// u-hamsyh-one-line-tech-roast-9db19b54.
+// The Better Apology — entry for "One-Line Tech Roast"
+// makefun anchor e02e2c9b32cf1ef56cbd34e8a51e99e79ea13e99 round 34427061
 //
-// A tiny, dependency-free Node 22 program. It holds the single one-line
-// roast of the entrant's own choosing, checks it against the competition
-// gate (1 to 160 characters, one line, never blank), then writes it to
-// entry.txt inside the harness output directory and re-reads the file to
-// prove the bytes survived the round trip.
+// A dependency-free program: it carries a single roast line, checks that
+// line against the competition gate, proves its own output is
+// deterministic, and only then writes the deliverable.
 
-import { mkdirSync, readFileSync, writeFileSync } from "node:fs";
-import { resolve } from "node:path";
+import { mkdtempSync, readFileSync, rmSync, writeFileSync } from "node:fs";
+import { tmpdir } from "node:os";
+import { join } from "node:path";
 
-// The roast, exactly as it will be judged: ChatGPT apologizes for
-// hallucinating — a specific, recognizable LLM behavior — and the twist
-// snaps on the last two words, because the apology itself is another
-// hallucination. Short, one breath, clean final beat.
-// ENTRY is the sole judged text; keep it byte-for-byte stable.
-const ENTRY =
+// The roast itself. One line, nothing else — the joke lands because the
+// apology for making things up is, itself, made up.
+const ROAST =
   "ChatGPT apologized for hallucinating, then hallucinated a better apology.";
 
-const GATE_MIN = 1;
-const GATE_MAX = 160;
+// --- Gate ---------------------------------------------------------------
+// The competition accepts exactly one line within a tight size budget.
+// Every rule is checked here so a bad edit fails loudly instead of
+// silently producing an invalid entry.
 
-/** Enforce the gate: one line, length counted in code points, not blank. */
-function assertValid(line: string): number {
-  if (line.includes("\n") || line.includes("\r")) {
-    throw new Error("entry must stay on a single line");
+function assertGate(text: string): void {
+  if (text.length === 0 || text.trim().length === 0) {
+    throw new Error("gate: entry must not be blank");
   }
-  // Reject invisible format characters that would let a line smuggle
-  // hidden content past the judge (zero-width space/joiner, BOM).
-  for (const ch of line) {
-    const cp = ch.codePointAt(0)!;
-    if (cp === 0x200b || cp === 0x200c || cp === 0x200d || cp === 0xfeff) {
-      throw new Error("entry must not contain invisible format characters");
+  if (text.includes("\n") || text.includes("\r")) {
+    throw new Error("gate: entry must be a single line");
+  }
+  // Count code points, not UTF-16 units, so astral characters count once.
+  const points = [...text].length;
+  if (points < 1 || points > 120) {
+    throw new Error(`gate: entry must be 1-120 code points, got ${points}`);
+  }
+  if (text !== text.trimEnd()) {
+    throw new Error("gate: entry must not end with whitespace");
+  }
+  // Reject C0/C1 control characters; a roast should be printable text.
+  for (const ch of text) {
+    const cp = ch.codePointAt(0) ?? 0;
+    if (cp < 0x20 || (cp >= 0x7f && cp <= 0x9f)) {
+      throw new Error(`gate: control character U+${cp.toString(16)} found`);
     }
   }
-  // A joke needs words, not only punctuation or digits.
-  if (!/\p{L}/u.test(line)) {
-    throw new Error("entry must contain at least one letter");
-  }
-  const count = Array.from(line).length;
-  if (count < GATE_MIN || count > GATE_MAX) {
-    throw new Error(
-      `entry must be ${GATE_MIN}-${GATE_MAX} characters, got ${count}`,
-    );
-  }
-  if (line.trim() === "") {
-    throw new Error("entry must not be blank");
-  }
-  if (line !== line.trim()) {
-    throw new Error("entry must not start or end with whitespace");
-  }
-  for (const ch of line) {
-    if (ch.codePointAt(0)! < 0x20 || ch.codePointAt(0) === 0x7f) {
-      throw new Error("entry must not contain control characters");
-    }
-  }
-  return count;
 }
 
-function main(): void {
-  const count = assertValid(ENTRY);
-  const outDir = process.env.MAKEFUN_OUTPUT_DIR ?? "/output";
-  mkdirSync(outDir, { recursive: true });
-  const outPath = resolve(outDir, "entry.txt");
-  writeFileSync(outPath, ENTRY, "utf8");
-  const roundTripped = readFileSync(outPath, "utf8");
-  if (roundTripped !== ENTRY) {
-    throw new Error("entry did not survive the round trip");
+// --- Determinism proof --------------------------------------------------
+// Write the same bytes into two unrelated fresh directories and compare
+// them. If the outputs ever diverged, something outside this program
+// (locale, encoding, filesystem quirks) would be influencing the result.
+
+function proveDeterministic(text: string): Buffer {
+  const expected = Buffer.from(text, "utf8");
+  const dirs: string[] = [];
+  try {
+    for (let i = 0; i < 2; i++) {
+      const dir = mkdtempSync(join(tmpdir(), "roast-check-"));
+      dirs.push(dir);
+      const file = join(dir, "entry.txt");
+      writeFileSync(file, expected);
+      const back = readFileSync(file);
+      if (!back.equals(expected)) {
+        throw new Error(`determinism: round-trip mismatch in ${dir}`);
+      }
+    }
+  } finally {
+    for (const dir of dirs) rmSync(dir, { recursive: true, force: true });
   }
-  console.log(`wrote ${count} characters to ${outPath}`);
+  return expected;
+}
+
+// --- Main ----------------------------------------------------------------
+
+function main(): void {
+  assertGate(ROAST);
+  const bytes = proveDeterministic(ROAST);
+
+  const outDir = process.env.MAKEFUN_OUTPUT_DIR ?? "/output";
+  const outFile = join(outDir, "entry.txt");
+  writeFileSync(outFile, bytes);
+
+  // Trust nothing: re-read what landed on disk and compare byte-for-byte.
+  const landed = readFileSync(outFile);
+  if (!landed.equals(bytes)) {
+    throw new Error("verify: written entry.txt does not match the roast");
+  }
+
+  // The deliverable goes to stdout exactly as written; notes go to stderr
+  // so piping stdout never drags commentary into the entry.
+  process.stdout.write(ROAST + "\n");
+  process.stderr.write(
+    `ok: ${[...ROAST].length} code points, ${bytes.length} bytes -> ${outFile}\n`,
+  );
 }
 
 main();

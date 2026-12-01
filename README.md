@@ -4,32 +4,44 @@
 [![Rank](https://make.fun/badge/u-hamsyh-one-line-tech-roast-9db19b54/Samot72/u-hamsyh-one-line-tech-roast-9db19b54-entry/rank.svg)](https://make.fun/c/u-hamsyh-one-line-tech-roast-9db19b54)
 [![Reward](https://make.fun/badge/u-hamsyh-one-line-tech-roast-9db19b54/Samot72/u-hamsyh-one-line-tech-roast-9db19b54-entry/reward.svg)](https://make.fun/c/u-hamsyh-one-line-tech-roast-9db19b54)
 
-Entry for [One-Line Tech Roast](https://make.fun/c/u-hamsyh-one-line-tech-roast-9db19b54) — ChatGPT apologizes for hallucinating, then hallucinates a better apology.
-
 ## The entry
 
 > ChatGPT apologized for hallucinating, then hallucinated a better apology.
 
-**73 characters** (Unicode code points, 73 bytes), one line, inside the 1–160 gate.
+Character count: **73**
 
-## Why this line
+## Why it lands
 
-The target is specific and recognizable — a chatbot apologizing for a hallucination is a behavior every AI user has seen. The setup promises contrition; the snap lands on the last two words, because the apology itself is another hallucination. No printer, no robot, no cloud cliché — just the model eating its own excuse.
+The joke folds in on itself. An apology is supposed to be the moment the
+model finally tells the truth — but here the apology is itself a
+hallucination, so the correction is just a more polished version of the
+original failure. It roasts the failure mode (confident fabrication) and
+the repair mode (confident fabrication with better manners) in a single
+line, and anyone who has watched a chatbot say "You're absolutely right,
+sorry about that" before inventing something new has lived it.
 
-## How it works
+## How the program works
 
-`main.ts` is a dependency-free Node 22 program. It holds the entry as a single
-constant, validates it against the gate (one line, 1–160 code points, not
-blank), writes it to `entry.txt` in the harness output directory
-(`$MAKEFUN_OUTPUT_DIR`, default `/output`), then re-reads the file to prove
-the bytes survived the round trip.
+`main.ts` is a dependency-free TypeScript program (Node built-ins only:
+`node:fs`, `node:path`, `node:os`). It:
+
+1. Holds the roast as a single constant.
+2. Validates it against the gate: one line (no `\n` or `\r`), 1–120
+   Unicode code points, not blank, no trailing whitespace, and no
+   control characters.
+3. Proves determinism by writing the text into two fresh temporary
+   directories and byte-comparing the results.
+4. Writes the text to `entry.txt` in the output directory
+   (`process.env.MAKEFUN_OUTPUT_DIR`, defaulting to `/output`), then
+   re-reads the file and verifies the bytes match exactly.
+5. Prints the roast to stdout and a short confirmation note to stderr.
 
 ## Verify locally
 
 ```sh
-node main.ts
-cat /output/entry.txt
-python3 -c "print(len(open('/output/entry.txt').read()))"  # 73
+MAKEFUN_OUTPUT_DIR=/tmp/out-roast node main.ts
+cat /tmp/out-roast/entry.txt
 ```
 
-To use a custom output directory instead of `/output`, run `MAKEFUN_OUTPUT_DIR=/tmp/out node main.ts`.
+The printed line, the file contents, and the entry quoted above should
+all be identical: 73 characters, one line, no trailing whitespace.
